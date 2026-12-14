@@ -1,0 +1,520 @@
+<!doctype html>
+<html lang="id"><head><meta charset="utf-8"><title>Heltytie – Sistem Pesanan</title>
+<meta name="claude:search" content="Aplikasi kasir dan alur pesanan toko Heltytie: kasir mencatat pesanan, pelanggan membayar lewat QRIS dengan nominal terkunci atau transfer ke nomor virtual account bernominal tepat, lalu Finance, Dapur, Packaging, dan serah terima memperbarui status. Mirip sistem POS kecil dengan simulasi pembayaran.">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:wght@400;600;800&display=swap" rel="stylesheet">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
+<style>
+:root{--bg:#F5F4F9;--sf:#fff;--ink:#241F2D;--mu:#6B657A;--ln:#E1DDEA;--bry:#7B2D5F;--bt:#fff;--ban:#F4C84A;--ok:#2F7A55;--bad:#B3363B;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px);color-scheme:light}
+@media(prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#17141D;--sf:#221E2B;--ink:#F1EEF7;--mu:#A39DB3;--ln:#363141;--bry:#E0A0C6;--bt:#1B1320;--ok:#6CCB97;--bad:#F08A8E;color-scheme:dark}}
+:root[data-theme="dark"]{--bg:#17141D;--sf:#221E2B;--ink:#F1EEF7;--mu:#A39DB3;--ln:#363141;--bry:#E0A0C6;--bt:#1B1320;--ok:#6CCB97;--bad:#F08A8E;color-scheme:dark}
+html{scroll-padding-top:env(safe-area-inset-top,0px)}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 "Bricolage Grotesque",system-ui,-apple-system,"Segoe UI",sans-serif}
+header{padding:22px 20px 8px;max-width:1040px;margin:auto}
+h1{margin:0;font-size:30px;font-weight:800;letter-spacing:-.02em}
+h1 span{background:var(--ban);color:#241F2D;padding:0 8px;border-radius:6px}
+header p{margin:2px 0 0;color:var(--mu)}
+#auth-bar{max-width:1040px;margin:4px auto 0;padding:0 20px 4px;display:flex;gap:10px;align-items:center;flex-wrap:wrap}
+nav{display:flex;gap:6px;overflow-x:auto;padding:10px 20px;max-width:1040px;margin:auto}
+nav button{flex:none;border:1px solid var(--ln);background:var(--sf);color:var(--ink);padding:8px 14px;border-radius:999px;font:inherit;cursor:pointer}
+nav button.on{background:var(--bry);color:var(--bt);border-color:var(--bry)}
+nav b{background:var(--ban);color:#241F2D;border-radius:999px;padding:0 7px;margin-left:6px;font-size:13px}
+main{max-width:1040px;margin:auto;padding:8px 20px 60px}
+h2{font-size:19px;margin:18px 0 10px}
+.grid{display:grid;grid-template-columns:1fr 1fr;gap:16px}
+@media(max-width:760px){.grid{grid-template-columns:1fr}}
+.card{background:var(--sf);border:1px solid var(--ln);border-radius:14px;padding:16px;margin-bottom:12px}
+.card h2{margin-top:0}
+label{display:block;font-size:14px;color:var(--mu);margin:10px 0 0}
+input,select{width:100%;margin-top:4px;padding:10px;border:1px solid var(--ln);border-radius:9px;background:var(--bg);color:var(--ink);font:inherit}
+input:focus-visible,select:focus-visible,button:focus-visible{outline:3px solid var(--ban);outline-offset:1px}
+.row2{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+button.b{background:var(--bry);color:var(--bt);border:0;border-radius:9px;padding:10px 16px;font:inherit;font-weight:600;cursor:pointer;margin:12px 8px 0 0}
+button.b.g{background:transparent;color:var(--ink);border:1px solid var(--ln)}
+button.b.r{background:var(--bad);color:#fff}
+button:disabled{opacity:.45;cursor:not-allowed}
+.total{font-size:22px;font-weight:800;margin:14px 0 0}
+.err{color:var(--bad);font-weight:600;margin:6px 0}
+.ok{color:var(--ok);font-weight:600}
+.mu{color:var(--mu);font-size:14px}
+.chip{display:inline-block;padding:2px 10px;border-radius:999px;font-size:13px;font-weight:600;background:var(--ln);color:var(--ink)}
+.chip.s1{background:var(--ban);color:#241F2D}.chip.s2{background:var(--ok);color:#fff}.chip.s3{background:var(--bad);color:#fff}
+.qr{background:#fff;padding:12px;border-radius:12px;display:inline-block}
+.va{font-size:28px;font-weight:800;letter-spacing:.04em;word-break:break-all}
+.amt{font-size:26px;font-weight:800;color:var(--bry)}
+.tabs{display:flex;gap:8px;margin-bottom:6px}
+.tl{list-style:none;padding:0;margin:8px 0 0;border-left:3px solid var(--ln)}
+.tl li{padding:2px 0 8px 12px}
+.ord{display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap;align-items:baseline}
+code{font-size:12px;word-break:break-all;color:var(--mu)}
+.stok{display:flex;gap:14px;flex-wrap:wrap}
+@media(prefers-reduced-motion:no-preference){.card{transition:border-color .2s}}
+
+.exp-bar{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin:10px 0 4px}
+.exp-tbl-wrap{overflow-x:auto;margin-top:10px;border:1px solid var(--ln);border-radius:12px;background:var(--sf)}
+table.exp-tbl{width:100%;border-collapse:collapse;font-size:13.5px}
+table.exp-tbl th,table.exp-tbl td{padding:9px 12px;border-bottom:1px solid var(--ln);text-align:left;vertical-align:top}
+table.exp-tbl th{background:var(--bg);font-weight:800;color:var(--ink)}
+table.exp-tbl tr:last-child td{border-bottom:0}
+.exp-msg{font-size:13px;margin-top:6px}
+
+.wa-box{margin-top:10px;padding:10px 12px;border:1px solid var(--ln);border-radius:10px;background:var(--bg)}
+.wa-row{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-top:6px}
+.wa-txt{width:100%;margin-top:6px;padding:8px 10px;border:1px solid var(--ln);border-radius:8px;background:var(--sf);color:var(--ink);font:13px/1.45 inherit;resize:vertical}
+
+.push-toast-wrap{position:fixed;right:18px;bottom:18px;z-index:90;display:flex;flex-direction:column;gap:10px;max-width:380px}
+.push-toast{background:var(--sf);border:2px solid var(--ok);border-radius:14px;padding:12px 14px;box-shadow:0 12px 30px rgba(0,0,0,.18)}
+.push-toast-top{display:flex;justify-content:space-between;align-items:center;gap:8px;font-size:12.5px;font-weight:800;color:var(--ok)}
+.push-toast-body{font-size:13.5px;margin:6px 0 8px;color:var(--ink)}
+.push-toast-act{display:flex;gap:8px;flex-wrap:wrap}
+.push-toast-act button{margin:0;padding:6px 11px;font-size:13px}
+.push-banner{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:10px;background:var(--sf);border:1px solid var(--ln);border-left:5px solid var(--ok);border-radius:12px;padding:10px 14px;margin-bottom:12px}
+</style></head><body>
+<header><h1>Helty<span>tie</span></h1><p>Sistem informasi operasional toko dan pesanan</p></header>
+<div id="auth-bar"></div>
+<nav id="nav" aria-label="Peran"></nav><main id="app"></main>
+<script>
+const PRICE={P:18000,B:15000},NAMA={P:'Helty Parfait',B:'Banana Pudding Yogurt'};
+const BANK={BCA:'39',Mandiri:'88908',BNI:'8808',BRI:'26215'};
+const TABS=[['kasir','Kasir'],['pelanggan','Pelanggan'],['finance','Finance'],['dapur','Dapur'],['pack','Packaging'],['serah','Serah terima']];
+
+/* ---------- login user & pembatasan hak akses tab ---------- */
+const USERS=[
+ {user:'kasir',pass:'1234',nama:'Budi (Kasir)',role:'kasir',tabs:['kasir','pelanggan']},
+ {user:'finance',pass:'1234',nama:'Sari (Finance)',role:'finance',tabs:['finance']},
+ {user:'dapur',pass:'1234',nama:'Rian (Dapur)',role:'dapur',tabs:['dapur']},
+ {user:'pack',pass:'1234',nama:'Dina (Packaging)',role:'pack',tabs:['pack']},
+ {user:'serah',pass:'1234',nama:'Tono (Serah Terima)',role:'serah',tabs:['serah','pelanggan']},
+ {user:'admin',pass:'admin123',nama:'Owner Heltytie',role:'admin',tabs:TABS.map(t=>t[0])}
+];
+let sessionUser=null,loginErr='',lgUser='',lgPass='';
+try{const u=sessionStorage.getItem('heltytie_user');if(u)sessionUser=JSON.parse(u)}catch(e){}
+const canAccess=t=>!!sessionUser&&sessionUser.tabs.includes(t);
+function doLogin(uVal,pVal){
+ const u=String(uVal??lgUser).trim().toLowerCase();
+ const p=String(pVal??lgPass);
+ const found=USERS.find(x=>x.user===u&&x.pass===p);
+ if(!found){loginErr='Username atau password salah.';return render()}
+ sessionUser=found;loginErr='';lgUser='';lgPass='';
+ tab=found.tabs[0]||'kasir';
+ try{sessionStorage.setItem('heltytie_user',JSON.stringify(sessionUser))}catch(e){}
+ render();
+}
+function doLogout(){
+ sessionUser=null;loginErr='';pay=null;
+ try{sessionStorage.removeItem('heltytie_user')}catch(e){}
+ render();
+}
+function fillDemoLogin(u){
+ const found=USERS.find(x=>x.user===u);
+ if(!found)return;
+ lgUser=found.user;lgPass=found.pass;loginErr='';
+ const iu=$('lg-u'),ip=$('lg-p');
+ if(iu)iu.value=found.user;
+ if(ip)ip.value=found.pass;
+}
+function vLogin(){
+ return `<section class="card" style="max-width:460px;margin:20px auto">
+  <h2>Login Petugas Heltytie</h2>
+  <p class="mu">Masuk sesuai peran agar setiap pengguna hanya dapat mengakses tab tugasnya masing-masing.</p>
+  ${loginErr?`<p class="err">${esc(loginErr)}</p>`:''}
+  <form onsubmit="event.preventDefault();doLogin($('lg-u').value,$('lg-p').value)">
+   <label>Username<input id="lg-u" autocomplete="username" value="${esc(lgUser)}" oninput="lgUser=this.value" placeholder="kasir / finance / dapur / pack / serah / admin"></label>
+   <label>Password<input id="lg-p" type="password" autocomplete="current-password" value="${esc(lgPass)}" oninput="lgPass=this.value" placeholder="Masukkan password"></label>
+   <button type="submit" class="b">Masuk</button>
+  </form>
+  <hr style="border:0;border-top:1px solid var(--ln);margin:14px 0">
+  <p class="mu" style="margin:0 0 8px"><b>Isi cepat akun demo:</b> (petugas: <code>1234</code>, admin: <code>admin123</code>)</p>
+  <div style="display:flex;flex-wrap:wrap;gap:6px">
+   ${USERS.map(u=>`<button type="button" class="b g" style="margin:0;padding:5px 10px" onclick="fillDemoLogin('${u.user}')">${esc(u.user)}</button>`).join('')}
+  </div>
+ </section>`;
+}
+
+let S={no:0,orders:[],stok:{P:20,B:20},keu:[]},tab='kasir',pay=null,msg='',perr='',cek='',D={nama:'',kontak:'',P:1,B:0,serah:'AMBIL DI TOKO'};
+try{const j=localStorage.getItem('heltytie');if(j)S=JSON.parse(j)}catch(e){}
+const $=id=>document.getElementById(id),find=id=>S.orders.find(o=>o.id===id);
+const save=()=>{try{localStorage.setItem('heltytie',JSON.stringify(S))}catch(e){}};
+const rp=n=>'Rp '+Number(n).toLocaleString('id-ID');
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const hitung=()=>(+D.P||0)*PRICE.P+(+D.B||0)*PRICE.B;
+const jam=()=>new Date().toLocaleTimeString('id-ID',{hour:'2-digit',minute:'2-digit'});
+const log=(o,t)=>o.log.push([jam(),t]);
+function setSt(o,st,stage,t){o.status=st;if(stage)o.stage=stage;log(o,t||st);save();render()}
+const chip=s=>`<span class="chip ${/SELESAI|DISERAHKAN|SIAP/.test(s)?'s2':/DITUNDA|DIBATALKAN/.test(s)?'s3':/MENUNGGU/.test(s)?'s1':''}">${s}</span>`;
+const items=o=>Object.keys(o.items).filter(k=>o.items[k]>0).map(k=>`${o.items[k]}× ${NAMA[k]}`).join(', ');
+
+/* ---------- QRIS dinamis: nominal masuk ke tag 54, dikunci dengan CRC ---------- */
+const tlv=(t,v)=>t+String(v.length).padStart(2,'0')+v;
+function crc16(s){let c=0xFFFF;for(let i=0;i<s.length;i++){c^=s.charCodeAt(i)<<8;for(let j=0;j<8;j++)c=(c&0x8000)?((c<<1)^0x1021)&0xFFFF:(c<<1)&0xFFFF}return c.toString(16).toUpperCase().padStart(4,'0')}
+function qrPayload(o){const p=tlv('00','01')+tlv('01','12')+tlv('26',tlv('00','ID.CO.QRIS.WWW')+tlv('01','ID1020000000001')+tlv('02','ID1020000000001')+tlv('03','UMI'))+tlv('52','5812')+tlv('53','360')+tlv('54',String(o.total))+tlv('58','ID')+tlv('59','HELTYTIE')+tlv('60','JAKARTA')+tlv('62',tlv('01',o.id.replace(/-/g,'')))+'6304';return p+crc16(p)}
+function mkVa(o,b){const ph=(o.kontak.replace(/\D/g,'')||'0').slice(-7).padStart(7,'0');return BANK[b]+String(o.no).padStart(3,'0')+ph}
+const gr=v=>v.replace(/(\d{4})(?=\d)/g,'$1 ');
+
+/* ---------- aksi ---------- */
+function buat(){
+ const q={P:+D.P||0,B:+D.B||0};
+ if(!D.nama.trim()||!D.kontak.trim()){msg='Nama dan kontak wajib diisi.';return render()}
+ if(q.P+q.B<=0||q.P<0||q.B<0){msg='Jumlah produk harus lebih dari 0.';return render()}
+ S.no++;const id='HLT-'+String(S.no).padStart(4,'0');
+ const o={id,no:S.no,nama:D.nama.trim(),kontak:D.kontak.trim(),items:q,total:hitung(),serah:D.serah,alamat:'',status:'MENUNGGU PEMBAYARAN',stage:'bayar',log:[],pay:{metode:'QRIS',bank:'BCA',va:'',masuk:false,status:'MENUNGGU'}};
+ o.pay.va=mkVa(o,'BCA');log(o,'Pesanan dicatat kasir. Total tagihan '+rp(o.total));
+ S.orders.unshift(o);pay=id;cek=id;msg='';perr='';D={nama:'',kontak:'',P:1,B:0,serah:'AMBIL DI TOKO'};save();render()}
+const tagih=id=>{pay=id;perr='';render()};
+const setMetode=m=>{find(pay).pay.metode=m;perr='';save();render()};
+const setBank=b=>{const o=find(pay);o.pay.bank=b;o.pay.va=mkVa(o,b);save();render()};
+function simBayar(){const o=find(pay),v=Math.round(+$('nom').value);
+ if(v!==o.total){perr=`Ditolak: nominal ${rp(v||0)} tidak sama dengan tagihan ${rp(o.total)}. ${o.pay.metode==='QRIS'?'QRIS':'Nomor virtual account'} ini hanya menerima ${rp(o.total)}.`;return render()}
+ perr='';o.pay.masuk=true;log(o,`Dana ${rp(v)} masuk via ${o.pay.metode==='QRIS'?'QRIS':'transfer '+o.pay.bank}, nominal cocok dengan tagihan`);pay=null;save();render()}
+const valid=id=>{const o=find(id);o.pay.status='VALID';S.keu.unshift({id,total:o.total,st:'VALID',m:o.pay.metode});setSt(o,'DIPROSES','dapur','Pembayaran diverifikasi Finance: VALID')};
+const tolak=id=>{const o=find(id);S.keu.unshift({id,total:o.total,st:'GAGAL',m:o.pay.metode});o.pay.masuk=false;o.pay.status='MENUNGGU';setSt(o,'MENUNGGU PEMBAYARAN','bayar','Pembayaran dinyatakan GAGAL oleh Finance, pelanggan diminta membayar ulang')};
+const kurang=o=>Object.keys(o.items).filter(k=>o.items[k]>S.stok[k]).map(k=>NAMA[k]);
+function siapkan(id){const o=find(id);if(kurang(o).length)return;for(const k in o.items)S.stok[k]-=o.items[k];setSt(o,'DIPROSES','packing','Produk disiapkan Dapur, stok diperbarui')}
+const tunda=id=>{const o=find(id);o.note='Stok tidak cukup: '+kurang(o).join(', ');setSt(o,'DITUNDA',null,'Ditunda: '+o.note)};
+const batal=id=>{const o=find(id);o.note=o.note||'Dibatalkan oleh toko';setSt(o,'DIBATALKAN','batal','Pesanan dibatalkan')};
+const setStok=k=>{S.stok[k]=Math.max(0,Math.floor(+$('st-'+k).value||0));save();render()};
+function demo(ok){D={nama:ok?'Demo Berhasil':'Demo Gagal',kontak:'081234567890',P:1,B:1,serah:'AMBIL DI TOKO'};buat();const o=find(pay);if(!ok){o.simNom=o.total-1000;save()}render()}
+function lolos(id){
+ const o=find(id);
+ if(!o)return;
+ if(!o.waDraft)o.waDraft=defaultWaMsg(o);
+ o.status='SIAP SERAH';
+ o.stage='serah';
+ log(o,'Kemasan lolos pemeriksaan — pesanan SIAP SERAH');
+ triggerPushReadyWa(o);
+ save();
+ render();
+}
+const repack=id=>{const o=find(id);setSt(o,o.status,null,'RE-PACK: kemasan dikemas ulang')};
+function serahkan(id){const o=find(id),p=$('pn-'+id).value.trim();
+ if(!p){o.err='Isi nama penerima.';return render()}
+ o.err='';o.bukti={penerima:p,waktu:jam()};setSt(o,'DISERAHKAN','diserah','Diserahkan di toko kepada '+p)}
+const selesai=id=>setSt(find(id),'SELESAI','selesai','Pesanan selesai');
+const reset=()=>{if(!canAccess('kasir')&&sessionUser?.role!=='admin')return;S={no:0,orders:[],stok:{P:20,B:20},keu:[]};pay=null;save();render()};
+const go=t=>{if(!canAccess(t))return;tab=t;render()};
+
+/* ---------- tampilan ---------- */
+function field(label,k,type){return `<label>${label}<input type="${type||'text'}" value="${esc(D[k])}" oninput="D.${k}=this.value;${type==='number'?'tot()':''}"></label>`}
+const tot=()=>{$('tot').textContent='Total '+rp(hitung())};
+function vKasir(){
+ return `<div class="card"><h2>Simulasi cepat</h2><p class="mu" style="margin:0">Berhasil: tagihan dan nominal bayar sama, lanjut sampai selesai. Gagal: nominal bayar kurang Rp 1.000, jadi pembayaran ditolak.</p><button class="b" onclick="demo(true)">Simulasi berhasil</button><button class="b r" onclick="demo(false)">Simulasi gagal</button></div><div class="grid"><section class="card"><h2>Pesanan baru</h2>${msg?`<p class="err">${msg}</p>`:''}
+ ${field('Nama pelanggan','nama')}${field('Kontak (HP)','kontak','tel')}
+ <div class="row2">${field(NAMA.P+' · '+rp(PRICE.P),'P','number')}${field(NAMA.B+' · '+rp(PRICE.B),'B','number')}</div>
+ <label>Metode serah<input type="text" value="AMBIL DI TOKO" readonly style="opacity:.85"></label>
+ <p class="total" id="tot">Total ${rp(hitung())}</p><button class="b" onclick="buat()">Simpan pesanan dan tagih</button></section>
+ <section class="card">${payPanel(find(pay))}</section></div>
+ <h2>Pesanan</h2>${S.orders.length?S.orders.map(o=>`<div class="card"><div class="ord"><b>${o.id} · ${esc(o.nama)}</b>${chip(o.status)}</div><div class="mu">${items(o)} · ${rp(o.total)} · ${o.serah}</div>${o.note?`<p class="err">Info stok kosong: ${esc(o.note)}</p>`:''}${o.stage==='bayar'&&!o.pay.masuk?`<button class="b g" onclick="tagih('${o.id}')">Tampilkan tagihan</button>`:''}</div>`).join(''):'<p class="mu">Belum ada pesanan. Isi form di atas untuk memulai.</p>'}`}
+function payPanel(o){
+ if(!o||o.stage!=='bayar')return '<h2>Pembayaran</h2><p class="mu">Simpan pesanan atau pilih Tampilkan tagihan untuk memunculkan QRIS atau nomor transfer.</p>';
+ const p=o.pay;
+ let h=`<h2>Tagihan ${o.id}</h2><p class="amt">${rp(o.total)}</p><div class="tabs"><button class="b g" style="${p.metode==='QRIS'?'background:var(--ban);color:#241F2D':''}" onclick="setMetode('QRIS')">QRIS</button><button class="b g" style="${p.metode==='BANK'?'background:var(--ban);color:#241F2D':''}" onclick="setMetode('BANK')">Transfer bank</button></div>`;
+ if(p.metode==='QRIS')h+=`<div class="qr" id="qr"></div><p>Scan dengan aplikasi bank atau e-wallet. Nominal <b>${rp(o.total)}</b> sudah terkunci di dalam kode QR, jadi pelanggan tidak mengetik nominal dan tidak ada selisih.</p><details><summary class="mu">Isi kode QRIS (tag 54 = nominal)</summary><code>${qrPayload(o)}</code></details>`;
+ else h+=`<label>Bank tujuan<select onchange="setBank(this.value)">${Object.keys(BANK).map(b=>`<option ${b===p.bank?'selected':''}>${b}</option>`).join('')}</select></label>
+  <p class="mu" style="margin-bottom:0">Nomor virtual account ${p.bank}</p><p class="va">${gr(p.va)}</p>
+  <p class="mu" style="margin-bottom:0">Nominal otomatis tampil di aplikasi bank</p><p class="amt">${rp(o.total)}</p>
+  <p>Nomor ini khusus untuk ${o.id}. Bank hanya menerima transfer sebesar ${rp(o.total)}, sehingga tidak bisa kurang atau lebih.</p>`;
+ h+=`<hr style="border:0;border-top:1px solid var(--ln)"><p class="mu"><b>Simulasi pelanggan membayar.</b> Coba ubah nominal untuk melihat penolakan.</p>${perr?`<p class="err">${perr}</p>`:''}<label>Nominal dibayar (Rp)<input id="nom" type="number" value="${o.simNom??o.total}"></label><button class="b" onclick="simBayar()">Bayar sekarang</button>`;
+ return h}
+function vPelanggan(){
+ const o=find(cek);
+ return `<section class="card"><h2>Cek status pesanan</h2><label>ID pesanan<input value="${esc(cek)}" placeholder="HLT-0001" oninput="cek=this.value.trim().toUpperCase()"></label><button class="b" onclick="render()">Cek status</button>
+ <div style="margin-top:10px">${S.orders.slice(0,6).map(x=>`<button class="b g" style="margin:4px 6px 0 0;padding:4px 10px" onclick="cek='${x.id}';render()">${x.id}</button>`).join('')}</div></section>
+ ${o?`<section class="card"><div class="ord"><b>${o.id} · ${esc(o.nama)}</b>${chip(o.status)}</div><p class="mu">${items(o)} · ${rp(o.total)} · ${o.serah}</p><ul class="tl">${o.log.map(l=>`<li><span class="mu">${l[0]}</span> ${esc(l[1])}</li>`).join('')}</ul></section>`:cek?'<p class="err">ID pesanan tidak ditemukan. Periksa penulisan ID.</p>':''}`}
+function vFinance(){
+ const w=S.orders.filter(o=>o.stage==='bayar'&&o.pay.masuk),n=S.orders.filter(o=>o.stage==='bayar'&&!o.pay.masuk).length,sum=S.keu.filter(k=>k.st==='VALID').reduce((a,k)=>a+k.total,0);
+ return `<p class="mu">${n} pesanan menunggu pembayaran pelanggan. Total pembayaran valid: <b>${rp(sum)}</b></p><h2>Perlu diverifikasi</h2>
+ ${w.length?w.map(o=>`<div class="card"><div class="ord"><b>${o.id} · ${esc(o.nama)}</b><span class="ok">Nominal cocok</span></div><div class="mu">Tagihan ${rp(o.total)} · dibayar ${rp(o.total)} · ${o.pay.metode==='QRIS'?'QRIS':'Transfer '+o.pay.bank}</div><button class="b" onclick="valid('${o.id}')">Valid, teruskan ke Dapur</button><button class="b r" onclick="tolak('${o.id}')">Tolak (gagal)</button></div>`).join(''):'<p class="mu">Tidak ada pembayaran yang menunggu verifikasi.</p>'}
+ <h2>Catatan keuangan</h2>${S.keu.length?S.keu.map(k=>`<div class="mu">${k.id} · ${rp(k.total)} · ${k.m} · ${k.st}</div>`).join(''):'<p class="mu">Belum ada transaksi tercatat.</p>'}`}
+function vDapur(){
+ const q=S.orders.filter(o=>o.stage==='dapur');
+ return `<div class="card"><h2>Stok produk</h2><div class="stok">${['P','B'].map(k=>`<div><b>${NAMA[k]}</b><div class="amt">${S.stok[k]} <span class="mu">porsi</span></div><input id="st-${k}" type="number" min="0" value="${S.stok[k]}" style="width:100px;display:inline-block"> <button class="b g" style="margin:0 0 0 6px;padding:8px 12px" onclick="setStok('${k}')">Atur stok</button></div>`).join('')}</div><p class="mu">Isi angka lalu pilih Atur stok. Set ke 0 untuk mencoba skenario stok habis.</p></div>
+ <h2>Daftar siapkan</h2>${q.length?q.map(o=>{const k=kurang(o);return `<div class="card"><div class="ord"><b>${o.id}</b>${chip(o.status)}</div><div>${items(o)}</div>${k.length?`<p class="err">Stok kurang: ${k.join(', ')}</p>`:''}<button class="b" ${k.length?'disabled':''} onclick="siapkan('${o.id}')">Siapkan dan ambil stok</button>${k.length&&o.status!=='DITUNDA'?`<button class="b g" onclick="tunda('${o.id}')">Tunda</button>`:''}${k.length?`<button class="b r" onclick="batal('${o.id}')">Batalkan</button>`:''}</div>`}).join(''):'<p class="mu">Belum ada pesanan yang pembayarannya valid.</p>'}`}
+function vPack(){
+ const q=S.orders.filter(o=>o.stage==='packing');
+ return `<h2>Packing slip</h2>${q.length?q.map(o=>`<div class="card"><div class="ord"><b>${o.id} · ${esc(o.nama)}</b>${o.repack?`<span class="chip s3">RE-PACK ×${o.repack}</span>`:''}</div><div>${items(o)}</div><button class="b" onclick="lolos('${o.id}')">Kemasan lolos</button><button class="b g" onclick="S.orders.find(x=>x.id==='${o.id}').repack=(find('${o.id}').repack||0)+1;repack('${o.id}')">Perlu re-pack</button></div>`).join(''):'<p class="mu">Belum ada produk dari Dapur yang perlu dikemas.</p>'}`}
+
+let expFilter='ALL',expQuery='',expNotice='';
+const isDoneCust=o=>o.status==='SELESAI'||o.stage==='selesai'||o.stage==='diserah'||o.status==='DISERAHKAN';
+function completedOrders(){
+ return S.orders.filter(o=>{
+  if(!isDoneCust(o))return false;
+  if(expFilter==='SELESAI'&&o.status!=='SELESAI')return false;
+  if(expFilter==='DISERAHKAN'&&o.status!=='DISERAHKAN')return false;
+  const q=expQuery.trim().toLowerCase();
+  if(!q)return true;
+  const hay=[o.id,o.nama,o.kontak,o.serah,o.alamat,o.status,items(o),o.bukti?.penerima||'',o.bukti?.kurir||''].join(' ').toLowerCase();
+  return hay.includes(q);
+ });
+}
+function buildExportRows(list){
+ return list.map(o=>({
+  id_pesanan:o.id,
+  tanggal_jam_selesai:o.bukti?.waktu||o.log[o.log.length-1]?.[0]||'',
+  status:o.status,
+  nama_pelanggan:o.nama,
+  kontak:o.kontak,
+  rincian_produk:items(o),
+  qty_parfait:o.items.P||0,
+  qty_banana:o.items.B||0,
+  total_tagihan:o.total,
+  metode_pembayaran:o.pay?.metode||'',
+  bank_va:o.pay?.metode==='BANK'?(o.pay.bank+' '+o.pay.va):'',
+  status_bayar:o.pay?.status||'',
+  metode_serah:'AMBIL DI TOKO',
+  nama_penerima:o.bukti?.penerima||'',
+  notif_wa_terkirim:o.waNotif?.count||0,
+  waktu_notif_wa:o.waNotif?.sentAt||''
+ }));
+}
+function csvCell(v){const s=String(v??'');return /[",\n\r;]/.test(s)?'"'+s.replace(/"/g,'""')+'"':s}
+function downloadFile(filename,content,mime){
+ const blob=new Blob([content],{type:mime});
+ const url=URL.createObjectURL(blob);
+ const a=document.createElement('a');
+ a.href=url;a.download=filename;
+ document.body.appendChild(a);a.click();a.remove();
+ setTimeout(()=>URL.revokeObjectURL(url),400);
+}
+function tarikCsv(){
+ const list=completedOrders();
+ if(!list.length){expNotice='Tidak ada data pesanan berhasil & diterima customer untuk ditarik.';return render()}
+ const rows=buildExportRows(list);
+ const headers=Object.keys(rows[0]);
+ const lines=[headers.map(csvCell).join(','),...rows.map(r=>headers.map(h=>csvCell(r[h])).join(','))];
+ const stamp=new Date().toISOString().slice(0,10);
+ downloadFile(`heltytie-pesanan-diterima-${stamp}.csv`,'\uFEFF'+lines.join('\r\n'),'text/csv;charset=utf-8');
+ expNotice=`Berhasil menarik ${list.length} data pesanan ke file CSV.`;
+ render();
+}
+function tarikJson(){
+ const list=completedOrders();
+ if(!list.length){expNotice='Tidak ada data pesanan berhasil & diterima customer untuk ditarik.';return render()}
+ const rows=buildExportRows(list);
+ const stamp=new Date().toISOString().slice(0,10);
+ downloadFile(`heltytie-pesanan-diterima-${stamp}.json`,JSON.stringify(rows,null,2),'application/json;charset=utf-8');
+ expNotice=`Berhasil menarik ${list.length} data pesanan ke file JSON.`;
+ render();
+}
+function salinTsv(){
+ const list=completedOrders();
+ if(!list.length){expNotice='Tidak ada data pesanan berhasil & diterima customer untuk disalin.';return render()}
+ const rows=buildExportRows(list);
+ const headers=Object.keys(rows[0]);
+ const tsv=[headers.join('\t'),...rows.map(r=>headers.map(h=>String(r[h]??'').replace(/[\t\r\n]+/g,' ')).join('\t'))].join('\n');
+ if(navigator.clipboard&&navigator.clipboard.writeText){
+  navigator.clipboard.writeText(tsv).then(()=>{expNotice=`${list.length} baris data pesanan berhasil disalin (siap ditempel ke Excel/Sheets).`;render()}).catch(()=>{expNotice='Gagal menyalin otomatis ke clipboard.';render()});
+ }else{
+  expNotice='Clipboard tidak didukung di browser ini; gunakan unduh CSV/JSON.';
+  render();
+ }
+}
+function vExportPanel(){
+ const list=completedOrders();
+ const totalOmzet=list.reduce((a,o)=>a+(+o.total||0),0);
+ return `<section class="card" id="tarik-data-pesanan">
+  <div class="ord"><h2>Tarik data pesanan (berhasil &amp; diterima customer)</h2><span class="chip s2">${list.length} pesanan · ${rp(totalOmzet)}</span></div>
+  <p class="mu" style="margin:4px 0 0">Ambil rekap pesanan yang sudah berstatus <b>DISERAHKAN</b> atau <b>SELESAI</b> (sudah diterima customer) dalam format CSV, JSON, atau salin langsung ke spreadsheet.</p>
+  <div class="row2" style="margin-top:8px">
+   <label>Filter status diterima<select onchange="expFilter=this.value;expNotice='';render()">
+    <option value="ALL" ${expFilter==='ALL'?'selected':''}>Semua (Diserahkan &amp; Selesai)</option>
+    <option value="DISERAHKAN" ${expFilter==='DISERAHKAN'?'selected':''}>Hanya DISERAHKAN (menunggu konfirmasi selesai)</option>
+    <option value="SELESAI" ${expFilter==='SELESAI'?'selected':''}>Hanya SELESAI</option>
+   </select></label>
+   <label>Cari ID / nama / penerima<input value="${esc(expQuery)}" placeholder="Contoh: HLT-0001 atau nama customer" oninput="expQuery=this.value;expNotice='';render()"></label>
+  </div>
+  <div class="exp-bar">
+   <button class="b" ${list.length?'':'disabled'} onclick="tarikCsv()">Tarik CSV (.csv)</button>
+   <button class="b g" style="margin-top:12px" ${list.length?'':'disabled'} onclick="tarikJson()">Tarik JSON (.json)</button>
+   <button class="b g" style="margin-top:12px" ${list.length?'':'disabled'} onclick="salinTsv()">Salin data (Excel/Sheets)</button>
+  </div>
+  ${expNotice?`<p class="${list.length?'ok':'err'} exp-msg">${esc(expNotice)}</p>`:''}
+  ${list.length?`<div class="exp-tbl-wrap"><table class="exp-tbl"><thead><tr><th>ID</th><th>Customer</th><th>Produk</th><th>Total</th><th>Serah</th><th>Penerima</th><th>Status</th></tr></thead><tbody>${list.map(o=>`<tr><td><b>${esc(o.id)}</b></td><td>${esc(o.nama)}<br><span class="mu">${esc(o.kontak)}</span></td><td>${esc(items(o))}</td><td><b>${rp(o.total)}</b></td><td>AMBIL DI TOKO</td><td>${esc(o.bukti?.penerima||'-')}${o.bukti?.waktu?'<br><span class="mu">Pukul '+esc(o.bukti.waktu)+'</span>':''}</td><td>${chip(o.status)}</td></tr>`).join('')}</tbody></table></div>`:'<p class="mu" style="margin-top:10px">Belum ada pesanan yang berstatus DISERAHKAN atau SELESAI sesuai filter.</p>'}
+ </section>`;
+}
+
+
+let waNotice={};
+function normWaPhone(raw){
+ let d=String(raw||'').replace(/\D/g,'');
+ if(!d)return '';
+ if(d.startsWith('0'))d='62'+d.slice(1);
+ else if(d.startsWith('8'))d='62'+d;
+ return d;
+}
+function defaultWaMsg(o){
+ return `Halo ${o.nama}, pesanan Heltytie *${o.id}* (${items(o)} · ${rp(o.total)}) sudah *SIAP SERAH*. Silakan datang ke toko (AMBIL DI TOKO) untuk pengambilan pesanan. Terima kasih!`;
+}
+function ensureWaDraft(o){
+ if(!o.waDraft)o.waDraft=defaultWaMsg(o);
+ return o.waDraft;
+}
+function waUrl(o){
+ const phone=normWaPhone(o.kontak);
+ const text=encodeURIComponent(ensureWaDraft(o));
+ return phone?`https://wa.me/${phone}?text=${text}`:`https://wa.me/?text=${text}`;
+}
+function kirimWaReady(id){
+ const o=find(id);
+ if(!o)return;
+ const ta=$('wa-msg-'+id);
+ if(ta)o.waDraft=ta.value;
+ const phone=normWaPhone(o.kontak);
+ o.waNotif={sentAt:jam(),phone:phone||'tanpa-nomor',count:(o.waNotif?.count||0)+1};
+ log(o,`Notifikasi WhatsApp (SIAP SERAH) dikirim ke ${phone||'kontak pelanggan'}`);
+ save();
+ const url=waUrl(o);
+ window.open(url,'_blank','noopener,noreferrer');
+ waNotice[id]=phone
+  ?`Notifikasi WA disiapkan & dicatat untuk +${phone} pukul ${o.waNotif.sentAt}.`
+  :`Jendela WA dibuka (nomor HP pelanggan belum terformat angka). Pesan tetap dicatat pukul ${o.waNotif.sentAt}.`;
+ render();
+}
+function salinWaReady(id){
+ const o=find(id);
+ if(!o)return;
+ const ta=$('wa-msg-'+id);
+ if(ta)o.waDraft=ta.value;
+ save();
+ const txt=ensureWaDraft(o);
+ if(navigator.clipboard&&navigator.clipboard.writeText){
+  navigator.clipboard.writeText(txt).then(()=>{waNotice[id]='Pesan WhatsApp siap serah disalin ke clipboard.';render()}).catch(()=>{waNotice[id]='Gagal menyalin otomatis.';render()});
+ }else{
+  waNotice[id]='Clipboard tidak didukung di browser ini.';
+  render();
+ }
+}
+function waReadyBlock(o){
+ const ready=o.stage==='serah'||o.stage==='diserah'||/SIAP SERAH|DISERAHKAN|SELESAI/.test(o.status);
+ if(!ready)return '';
+ const draft=ensureWaDraft(o);
+ const phone=normWaPhone(o.kontak);
+ return `<div class="wa-box">
+  <div class="ord"><span style="font-size:13.5px;font-weight:800">Notifikasi WhatsApp — Pesanan Siap Serah</span>${o.waNotif?`<span class="chip s2">Terkirim ${o.waNotif.count}× (${o.waNotif.sentAt})</span>`:`<span class="chip s1">${phone?'+'+phone:'Cek No. HP'}</span>`}</div>
+  <textarea id="wa-msg-${o.id}" class="wa-txt" rows="2" oninput="find('${o.id}').waDraft=this.value;save()">${esc(draft)}</textarea>
+  <div class="wa-row">
+   <button type="button" class="b" style="margin:0" onclick="kirimWaReady('${o.id}')">Kirim Notifikasi WhatsApp</button>
+   <button type="button" class="b g" style="margin:0" onclick="triggerPushReadyWa(find('${o.id}'),{skipAutoOpen:true});renderPushOverlay()">Push Notifikasi WA</button>
+   <button type="button" class="b g" style="margin:0" onclick="salinWaReady('${o.id}')">Salin Pesan WA</button>
+  </div>
+  ${waNotice[o.id]?`<p class="ok" style="margin:6px 0 0;font-size:13px">${esc(waNotice[o.id])}</p>`:''}
+ </div>`;
+}
+
+
+let pushQueue=[],autoPushWa=true,permStatus=(typeof Notification!=='undefined'?Notification.permission:'unsupported');
+function dismissPush(idx){pushQueue=pushQueue.filter((_,i)=>i!==idx);renderPushOverlay()}
+function triggerPushReadyWa(o,opts={}){
+ if(!o)return;
+ const draft=ensureWaDraft(o);
+ const phone=normWaPhone(o.kontak);
+ const url=waUrl(o);
+ const entry={
+  id:o.id,
+  nama:o.nama,
+  phone:phone||'tanpa-nomor',
+  msg:draft,
+  url,
+  time:jam(),
+  sent:!!opts.alreadySent
+ };
+ pushQueue.unshift(entry);
+ pushQueue=pushQueue.slice(0,4);
+ if(typeof Notification!=='undefined'&&Notification.permission==='granted'){
+  try{
+   const n=new Notification(`Heltytie · ${o.id} Siap Serah Terima`,{
+    body:`Kirim WhatsApp ke ${o.nama} (${phone?'+'+phone:'tanpa no. HP'}): ${draft}`,
+    tag:`wa-ready-${o.id}`
+   });
+   n.onclick=()=>{window.focus();try{window.open(url,'_blank','noopener,noreferrer')}catch(e){}};
+  }catch(e){}
+ }
+ if(autoPushWa&&!opts.skipAutoOpen){
+  o.waNotif={sentAt:jam(),phone:phone||'tanpa-nomor',count:(o.waNotif?.count||0)+1};
+  log(o,`Push notifikasi WhatsApp otomatis dipicu ke ${phone||'kontak pelanggan'}`);
+  entry.sent=true;
+  save();
+  try{window.open(url,'_blank','noopener,noreferrer')}catch(e){}
+ }
+}
+function bukaWaDariPush(idx){
+ const item=pushQueue[idx];
+ if(!item)return;
+ const o=find(item.id);
+ if(o){
+  o.waNotif={sentAt:jam(),phone:item.phone,count:(o.waNotif?.count||0)+1};
+  log(o,`Notifikasi WhatsApp (SIAP SERAH) dikirim ke ${item.phone}`);
+  save();
+ }
+ item.sent=true;
+ window.open(item.url,'_blank','noopener,noreferrer');
+ render();
+}
+function mintaIzinPush(){
+ if(typeof Notification==='undefined'){permStatus='unsupported';return render()}
+ Notification.requestPermission().then(p=>{permStatus=p;render()});
+}
+function toggleAutoPushWa(checked){
+ autoPushWa=!!checked;
+ render();
+}
+function renderPushOverlay(){
+ let host=$('push-toast-wrap');
+ if(!host){
+  host=document.createElement('div');
+  host.id='push-toast-wrap';
+  host.className='push-toast-wrap';
+  host.setAttribute('aria-live','polite');
+  document.body.appendChild(host);
+ }
+ if(!pushQueue.length){host.innerHTML='';return}
+ host.innerHTML=pushQueue.map((it,idx)=>`<div class="push-toast">
+  <div class="push-toast-top"><span>PUSH WA · SIAP SERAH (${esc(it.time)})</span><span>${it.sent?'TERKIRIM':'SIAP KIRIM'}</span></div>
+  <div class="push-toast-body"><b>${esc(it.id)} · ${esc(it.nama)}</b> (${esc(it.phone)})<br>${esc(it.msg)}</div>
+  <div class="push-toast-act">
+   <button type="button" class="b" onclick="bukaWaDariPush(${idx})">Buka WhatsApp</button>
+   <button type="button" class="b g" onclick="dismissPush(${idx})">Tutup</button>
+  </div>
+ </div>`).join('');
+}
+function pushControlBar(){
+ const permLabel=permStatus==='granted'?'Izin Notif Browser: Aktif':permStatus==='denied'?'Izin Notif Browser: Diblokir':permStatus==='unsupported'?'Notif Browser: Tidak Didukung':'Izin Notif Browser: Belum Diatur';
+ return `<div class="push-banner">
+  <div>
+   <b>Push Notifikasi WhatsApp (Siap Serah Terima)</b>
+   <div class="mu">${permLabel} · ${autoPushWa?'Otomatis buka WA saat kemasan lolos':'Mode manual/toast sebelum buka WA'}</div>
+  </div>
+  <div class="exp-bar" style="margin:0">
+   <label style="display:inline-flex;align-items:center;gap:6px;margin:0;cursor:pointer;color:var(--ink)">
+    <input type="checkbox" ${autoPushWa?'checked':''} onchange="toggleAutoPushWa(this.checked)" style="width:auto;margin:0">
+    Auto-buka WhatsApp
+   </label>
+   ${typeof Notification!=='undefined'&&permStatus!=='granted'?`<button type="button" class="b g" style="margin:0;padding:7px 12px" onclick="mintaIzinPush()">Aktifkan Notif Browser</button>`:''}
+  </div>
+ </div>`;
+}
+
+function vSerah(){
+ const q=S.orders.filter(o=>o.stage==='serah'||o.stage==='diserah');
+ return pushControlBar()+`<h2>Penyerahan pesanan (Ambil di Toko)</h2>${q.length?q.map(o=>`<div class="card"><div class="ord"><b>${o.id} · ${esc(o.nama)}</b>${chip(o.status)}</div><div class="mu">${items(o)} · ${rp(o.total)} · AMBIL DI TOKO</div>
+ ${o.stage==='serah'?`${o.err?`<p class="err">${o.err}</p>`:''}<label>Nama penerima di toko<input id="pn-${o.id}"></label><button class="b" onclick="serahkan('${o.id}')">Catat bukti serah terima</button>`:`<p class="ok">Diterima ${esc(o.bukti.penerima)} pukul ${o.bukti.waktu}</p><button class="b" onclick="selesai('${o.id}')">Tandai selesai</button>`}${waReadyBlock(o)}</div>`).join(''):'<p class="mu">Belum ada pesanan siap serah.</p>'}`}+vExportPanel()
+function render(){
+ if(!sessionUser){
+  $('auth-bar').innerHTML='';
+  $('nav').innerHTML='';
+  $('app').innerHTML=vLogin();
+  renderPushOverlay();
+  return;
+ }
+ if(!canAccess(tab))tab=sessionUser.tabs[0];
+ const cnt={finance:S.orders.filter(o=>o.stage==='bayar'&&o.pay.masuk).length,dapur:S.orders.filter(o=>o.stage==='dapur').length,pack:S.orders.filter(o=>o.stage==='packing').length,serah:S.orders.filter(o=>o.stage==='serah'||o.stage==='diserah').length};
+ const allowedTabs=TABS.filter(t=>canAccess(t[0]));
+ const canReset=canAccess('kasir')||sessionUser.role==='admin';
+ $('auth-bar').innerHTML=`<span class="mu">Login sebagai: <b>${esc(sessionUser.nama)}</b></span><button type="button" class="b g" style="margin:0;padding:5px 12px" onclick="doLogout()">Keluar</button>`;
+ $('nav').innerHTML=allowedTabs.map(t=>`<button class="${t[0]===tab?'on':''}" onclick="go('${t[0]}')">${t[1]}${cnt[t[0]]?`<b>${cnt[t[0]]}</b>`:''}</button>`).join('')+(canReset?`<button onclick="reset()" style="margin-left:auto">Reset data demo</button>`:'');
+ $('app').innerHTML={kasir:vKasir,pelanggan:vPelanggan,finance:vFinance,dapur:vDapur,pack:vPack,serah:vSerah}[tab]();
+ renderPushOverlay();
+ const el=$('qr'),o=find(pay);
+ if(el&&o){try{new QRCode(el,{text:qrPayload(o),width:190,height:190,correctLevel:QRCode.CorrectLevel.M})}catch(e){el.textContent='Kode QR belum bisa dimuat'}}}
+render();
+</script></body></html>
